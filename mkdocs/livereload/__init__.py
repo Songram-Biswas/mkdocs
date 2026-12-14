@@ -287,9 +287,15 @@ class LiveReloadServer(socketserver.ThreadingMixIn, wsgiref.simple_server.WSGISe
 
             if path.endswith("/"):
                 rel_file_path += "index.html"
-            # Prevent directory traversal - normalize the path.
-            rel_file_path = posixpath.normpath("/" + rel_file_path).lstrip("/")
+            # Prevent directory traversal - normalize the path (including backslashes on Windows).
+            rel_file_path = posixpath.normpath("/" + rel_file_path.replace("\\", "/")).lstrip("/")
             file_path = os.path.join(self.root, rel_file_path)
+            root_abs = os.path.abspath(self.root)
+            try:
+                if os.path.commonpath([root_abs, os.path.abspath(file_path)]) != root_abs:
+                    return None  # Not found
+            except ValueError:
+                return None  # Not found
         elif path == "/":
             start_response("302 Found", [("Location", urllib.parse.quote(self.mount_path))])
             return []
